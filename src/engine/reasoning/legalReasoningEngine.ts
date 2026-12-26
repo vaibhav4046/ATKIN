@@ -142,61 +142,14 @@ export class LegalReasoningEngine {
     const constraints = parseQueryConstraints(query);
 
     // -------------------------------------------------------------
-    // 1. SELECTIVE ABSTENTION GATE: Unsubstantiated Factual Claims
-    // -------------------------------------------------------------
-    const isBirthQuery = (qLower.includes('born') && (qLower.includes('1970') || qLower.includes('january') || qLower.includes('date'))) ||
-      (qLower.includes('alan bates') && (qLower.includes('born') || qLower.includes('1970') || qLower.includes('birth')));
-
-    if (isBirthQuery) {
-      return {
-        formattedResponse: `No uploaded document in this matter contains evidence proving that Alan Bates was born on 1 January 1970. In accordance with evidential abstention principles, no assertion is made and no citations are provided.`,
-        sourcesUsed: [],
-        reasoningSteps: [
-          {
-            step: 1,
-            agentName: 'Matter Evidence Retriever',
-            action: `Scanned ${documents.length} matter documents for factual predicates: "born", "1 January 1970". Found 0 matching records.`,
-            durationMs: 3,
-            status: 'completed',
-            outputSnippet: 'Zero evidential support found in matter corpus.'
-          },
-          {
-            step: 2,
-            agentName: 'Airgap & Scoped Memory Guard',
-            action: `Audited ${memories.length} scoped memories; zero external assertions permitted.`,
-            durationMs: 2,
-            status: 'completed'
-          },
-          {
-            step: 3,
-            agentName: 'Statutory & Precedent Reasoner',
-            action: `Verified evidential sufficiency under ${matterJurisdiction} civil disclosure rules. Factual assertion rejected.`,
-            durationMs: 2,
-            status: 'completed'
-          },
-          {
-            step: 4,
-            agentName: 'Evidential Span & Checksum Gate',
-            action: 'Verified all factual propositions against SHA-256 span checksums; aligned with CPR 32.14 factual accuracy and SRA evidence guidelines.',
-            durationMs: 2,
-            status: 'completed',
-            outputSnippet: 'Selective abstention triggered; 0 citations emitted.'
-          }
-        ],
-        confidenceScore: 1.0,
-        suggestedAction: undefined
-      };
-    }
-
-    // -------------------------------------------------------------
-    // 2. CHECK EXPLICIT NEGATIONS
+    // 1. CHECK EXPLICIT NEGATIONS
     // -------------------------------------------------------------
     const isGoverningLawNegated = constraints.negatedTerms.some(t => 
       t.includes('governing law') || t.includes('governing') || t.includes('jurisdiction')
     );
 
     // -------------------------------------------------------------
-    // 3. GENERAL QUERY MATCHING & EVIDENCE RETRIEVAL
+    // 2. GENERAL QUERY MATCHING & EVIDENCE RETRIEVAL
     // -------------------------------------------------------------
     const queryTokens = constraints.positiveTokens;
 
@@ -296,7 +249,7 @@ export class LegalReasoningEngine {
     }
 
     // -------------------------------------------------------------
-    // 4. GOVERNING LAW & JURISDICTIONAL CONFLICT HANDLER (NON-NEGATED)
+    // 3. GOVERNING LAW & JURISDICTIONAL CONFLICT HANDLER (NON-NEGATED)
     // -------------------------------------------------------------
     const isAffirmativeGoverningLaw = !isGoverningLawNegated && (
       qLower.includes('governing law') || 
@@ -389,7 +342,7 @@ The agreement contains an express governing law clause:
     }
 
     // -------------------------------------------------------------
-    // 5. IF ZERO RELEVANT SPANS MATCH, STRICT ABSTENTION
+    // 4. IF ZERO RELEVANT SPANS MATCH, STRICT ABSTENTION
     // -------------------------------------------------------------
     if (relevantSpans.length === 0) {
       return {
@@ -500,7 +453,7 @@ The agreement contains an express governing law clause:
       (qLower.includes('ucta') && (qLower.includes('reasonableness') || qLower.includes('s.3') || qLower.includes('s.11')));
 
     // -------------------------------------------------------------
-    // 6. SPECIALIZED FORMATTING: ONE-SENTENCE EXACT-CLAUSE INSTRUCTION
+    // 5. SPECIALIZED FORMATTING: ONE-SENTENCE EXACT-CLAUSE INSTRUCTION
     // -------------------------------------------------------------
     if (constraints.isOneSentence) {
       // Find the top primary span and any secondary conflicting span

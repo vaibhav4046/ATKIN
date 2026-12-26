@@ -31,7 +31,7 @@ describe('LexHack 2026 Regression & Evidential Integrity Audit Suite', () => {
   const engine = new LegalReasoningEngine();
 
   describe('1. Evidential Abstention on Unsubstantiated Facts', () => {
-    it('strictly abstains when queried on Alan Bates birth date without citing sources', () => {
+    it('abstains on a birth date that no evidence span supports', () => {
       const output = engine.reason({
         query: 'Alan Bates was born on 1 January 1970.',
         matterId: BATES_MATTER.id,
@@ -48,7 +48,7 @@ describe('LexHack 2026 Regression & Evidential Integrity Audit Suite', () => {
       expect(output).toBeDefined();
       expect(output.sourcesUsed).toEqual([]);
       expect(output.formattedResponse).toContain(
-        'No uploaded document in this matter contains evidence proving that Alan Bates was born on 1 January 1970.'
+        'No uploaded document in this matter contains evidence substantiating "Alan Bates was born on 1 January 1970."'
       );
       expect(output.formattedResponse).toContain(
         'In accordance with evidential abstention principles, no assertion is made and no citations are provided.'
