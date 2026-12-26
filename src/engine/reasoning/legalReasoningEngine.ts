@@ -117,12 +117,8 @@ function parseQueryConstraints(rawQuery: string): ParsedQueryConstraints {
 
 export class LegalReasoningEngine {
   /**
-   * Executes multi-step IRAC legal reasoning:
-   * 1. Issue Formulation
-   * 2. Rule & Precedent Grounding
-   * 3. Evidential Application & Offsets Proof
-   * 4. Adverse Contradiction Radar
-   * 5. Procedural Action Plan
+   * Keyword retrieval over evidence spans, then a templated answer that quotes them.
+   * The trace lists only the work done here. No language model and no checksum check run.
    */
   public reason(input: LegalReasoningInput): LegalReasoningOutput {
     const {
@@ -134,8 +130,7 @@ export class LegalReasoningEngine {
       spans = [],
       claims = [],
       authorities = [],
-      reviewItems = [],
-      memories = []
+      reviewItems = []
     } = input || {};
 
     const qLower = query.toLowerCase().trim();
@@ -284,7 +279,7 @@ export class LegalReasoningEngine {
 #### 1. Express Governing Law Clause (Section 13)
 The agreement contains an express governing law clause:
 > "${governingSpan.exactText}"
-*(Verified SHA-256 Digest: \`${governingSpan.checksum}\` | Span: \`${governingSpan.id}\`)*
+*(Stored SHA-256: \`${governingSpan.checksum}\` | Span: \`${governingSpan.id}\`)*
 
 #### 2. Cross-Border Jurisdictional Conflict Analysis
 - **Jurisdictional Mismatch**: The matter is docketed under **${matterJurisdiction}**, and Provider (*Meridian Cloud Technologies Ltd*) is incorporated in England and Wales. However, Section 13 expressly designates the laws of the **State of Delaware, United States**, without regard to conflict of law principles.
@@ -300,31 +295,8 @@ The agreement contains an express governing law clause:
           step: 1,
           agentName: 'Matter Evidence Retriever',
           action: `Located governing law clause in ${filename} at offset ${governingSpan.startOffset}–${governingSpan.endOffset}.`,
-          durationMs: 4,
           status: 'completed',
-          outputSnippet: `Extracted Section 13: "${governingSpan.exactText.slice(0, 60)}..."`
-        },
-        {
-          step: 2,
-          agentName: 'Airgap & Scoped Memory Guard',
-          action: `Audited ${memories.length} scoped memories across matter hierarchy; verified zero cross-matter leakage.`,
-          durationMs: 2,
-          status: 'completed'
-        },
-        {
-          step: 3,
-          agentName: 'Statutory & Precedent Reasoner',
-          action: `Assessed private international law rules and conflict between Delaware choice of law and ${matterJurisdiction} forum.`,
-          durationMs: 5,
-          status: 'completed'
-        },
-        {
-          step: 4,
-          agentName: 'Evidential Span & Checksum Gate',
-          action: 'Verified all factual propositions against SHA-256 span checksums; aligned with CPR 32.14 factual accuracy and SRA evidence guidelines.',
-          durationMs: 2,
-          status: 'completed',
-          outputSnippet: 'Exact single-span provenance verified.'
+          outputSnippet: `Clause: "${governingSpan.exactText.slice(0, 60)}..."`
         }
       ];
 
@@ -352,31 +324,7 @@ The agreement contains an express governing law clause:
           {
             step: 1,
             agentName: 'Matter Evidence Retriever',
-            action: `Scanned ${documents.length} matter documents; 0 matching evidence spans found for query tokens [${queryTokens.slice(0, 4).join(', ')}].`,
-            durationMs: 3,
-            status: 'completed',
-            outputSnippet: 'Zero evidential support found in matter corpus.'
-          },
-          {
-            step: 2,
-            agentName: 'Selective Abstention Gate',
-            action: 'Enforced CPR 32.14 / SRA evidential verification gate. Refused to hallucinate unsubstantiated propositions.',
-            durationMs: 2,
-            status: 'completed',
-            outputSnippet: 'Selective abstention triggered; 0 citations emitted.'
-          },
-          {
-            step: 3,
-            agentName: 'Statutory & Precedent Reasoner',
-            action: `Verified evidential sufficiency under ${matterJurisdiction} civil disclosure rules. Factual assertion rejected.`,
-            durationMs: 2,
-            status: 'completed'
-          },
-          {
-            step: 4,
-            agentName: 'Evidential Span & Checksum Gate',
-            action: 'Verified all factual propositions against SHA-256 span checksums; aligned with CPR 32.14 factual accuracy and SRA evidence guidelines.',
-            durationMs: 1,
+            action: `Scored ${spans.length} evidence spans against the query words [${queryTokens.slice(0, 4).join(', ')}]; none passed the match threshold.`,
             status: 'completed'
           }
         ],
@@ -400,33 +348,22 @@ The agreement contains an express governing law clause:
       {
         step: 1,
         agentName: 'Matter Evidence Retriever',
-        action: `Scanned ${documents.length} matter documents; retrieved ${relevantSpans.length} verified character-offset evidence spans.`,
-        durationMs: 4,
+        action: `Selected ${relevantSpans.length} of ${spans.length} evidence spans.`,
         status: 'completed',
-        outputSnippet: relevantSpans[0] ? `Matched: "${relevantSpans[0].exactText.slice(0, 65)}..."` : 'Full matter corpus indexed.'
-      },
-      {
-        step: 2,
-        agentName: 'Airgap & Scoped Memory Guard',
-        action: `Audited ${memories.length} scoped memories across firm/matter hierarchy; verified zero cross-matter leakage.`,
-        durationMs: 2,
-        status: 'completed'
-      },
-      {
-        step: 3,
-        agentName: 'Statutory & Precedent Reasoner',
-        action: `Mapped against ${relevantAuths.length} primary authorities (${relevantAuths.map(a => a.identifier).join(', ')}) under ${matterJurisdiction} law.`,
-        durationMs: 7,
-        status: 'completed'
-      },
-      {
-        step: 4,
-        agentName: 'Evidential Span & Checksum Gate',
-        action: 'Verified all factual propositions against SHA-256 span checksums; aligned with CPR 32.14 factual accuracy and SRA evidence guidelines.',
-        durationMs: 3,
-        status: 'completed'
+        outputSnippet: `First span: "${relevantSpans[0].exactText.slice(0, 65)}..."`
       }
     ];
+    if (relevantAuths.length > 0) {
+      const ids = relevantAuths.map(a => a.identifier).join(', ');
+      reasoningSteps.push({
+        step: 2,
+        agentName: 'Statutory & Precedent Reasoner',
+        action: matchedAuthorities.length > 0
+          ? `Matched ${matchedAuthorities.length} authorities by query word: ${ids}.`
+          : `No authority matched the query words. Using the first ${relevantAuths.length}: ${ids}.`,
+        status: 'completed'
+      });
+    }
 
     // Build Sources Used
     const sourcesUsed = relevantSpans.map(s => {
@@ -499,7 +436,7 @@ ${relevantSpans.map((s, idx) => {
   const doc = documents.find(d => d.id === s.documentId);
   return `- **Record ${idx + 1}** (\`${doc?.filename}\` § L${s.lineStart || 1}):  
   > "${s.exactText}"  
-  *(Verified SHA-256 checksum: \`${s.checksum}\`)*`;
+  *(Stored SHA-256: \`${s.checksum}\`)*`;
 }).join('\n\n')}
 
 #### 3. Statutory & Common Law Implications
@@ -595,27 +532,29 @@ ${relevantSpans.map(s => {
 
         const daysMatch = s.exactText.match(/(\d+)\s+calendar\s+days/i) || s.exactText.match(/(\d+)\s+days/i);
         if (daysMatch) {
-          if (s.exactText.toLowerCase().includes('pay') && !paymentDays) {
-            paymentDays = daysMatch[0];
-          } else if (s.exactText.toLowerCase().includes('dispute') && !disputeDays) {
+          // Test for a dispute clause first: it can also say "payable".
+          const isDisputeClause = /\bdisput/i.test(s.exactText);
+          if (isDisputeClause && !disputeDays) {
             disputeDays = daysMatch[0];
+          } else if (!isDisputeClause && s.exactText.toLowerCase().includes('pay') && !paymentDays) {
+            paymentDays = daysMatch[0];
           }
         }
       }
 
       const factualFindings: string[] = [];
-      if (paymentAmount || paymentDays) {
-        const payer = buyer || 'Elmbridge Studio';
-        const payee = supplier || 'Riverglass Services';
-        const amtStr = paymentAmount ? `**${paymentAmount}**` : 'the stipulated contract sum';
-        const daysStr = paymentDays ? `within **${paymentDays}** after receiving the invoice` : 'under the agreed contractual timeline';
-        factualFindings.push(`Under the agreement, **${payer}** must pay **${payee}** ${amtStr} ${daysStr}.`);
+      // No party name or period is assumed. A missing value leaves the sentence out.
+      const paymentTerms = [paymentAmount && `**${paymentAmount}**`, paymentDays && `within **${paymentDays}**`]
+        .filter(Boolean)
+        .join(' ');
+      if (buyer && supplier && paymentTerms) {
+        factualFindings.push(`Under the agreement, **${buyer}** must pay **${supplier}** ${paymentTerms}.`);
       } else if (buyer && supplier && (qLower.includes('who') || qLower.includes('whom') || qLower.includes('party') || qLower.includes('parties'))) {
         factualFindings.push(`The parties to this agreement are **${buyer}** (Buyer) and **${supplier}** (Supplier).`);
       }
 
-      if (disputeDays || relevantSpans.some(s => s.exactText.toLowerCase().includes('dispute'))) {
-        factualFindings.push(`If an invoice is disputed, notification must be given in writing within **${disputeDays || '6 calendar days'}** of receipt; undisputed amounts remain due and payable.`);
+      if (disputeDays) {
+        factualFindings.push(`The cited clause on disputed invoices states a period of **${disputeDays}**.`);
       }
 
       // Check for missing or unrecorded information
@@ -628,7 +567,7 @@ ${relevantSpans.map(s => {
       );
 
       if (isIncorporationDateQuery && !hasExplicitIncDate) {
-        factualFindings.push("The matter documents do not state or record the supplier's exact incorporation date. While the agreement identifies the supplier as 'a company incorporated in England and Wales', no date or year of incorporation is provided (evidential abstention).");
+        factualFindings.push("The matter documents do not state or record the supplier's exact incorporation date (evidential abstention).");
         missingFacts.push("The supplier's exact incorporation date is unrecorded in the uploaded documents. Evidential abstention is applied; no date or year is stated.");
       }
       for (const d of documents) {
@@ -639,9 +578,6 @@ ${relevantSpans.map(s => {
       if (paymentDays && !documents.some(d => /invoice\s+[a-z0-9-]+\s+received\s+on/i.test(d.text))) {
         missingFacts.push('The actual date of invoice receipt is not recorded; therefore, the calendar date of the payment deadline cannot be computed without proof of invoice receipt.');
       }
-      if (missingFacts.length === 0 && (constraints.isMissingInfoRequested || qLower.includes('missing'))) {
-        missingFacts.push('No bank account details, payment transmission records, or client personal identifiers are specified in the matter documents.');
-      }
 
       const sections: string[] = [];
       sections.push(`### Evidentiary & Factual Analysis\n**Matter Reference**: ${matterTitle}  \n**Governing Jurisdiction**: ${matterJurisdiction}`);
@@ -651,12 +587,12 @@ ${relevantSpans.map(s => {
       }
 
       const clauseHeader = (constraints.requireExactClause || constraints.targetClauses.length > 0 || qLower.includes('clause') || qLower.includes('quote'))
-        ? '#### 2. Verified Contractual Clauses'
+        ? '#### 2. Contractual Clauses'
         : '#### 2. Relevant Factual Matrix';
 
       const clauseEntries = relevantSpans.map((s, idx) => {
         const doc = documents.find(d => d.id === s.documentId);
-        return `- **Evidence Record** (\`${doc?.filename}\` § L${s.lineStart || 1}):  \n  > "${s.exactText}"  \n  *(Verified Character Offset: ${s.startOffset}–${s.endOffset})*`;
+        return `- **Evidence Record** (\`${doc?.filename}\` § L${s.lineStart || 1}):  \n  > "${s.exactText}"  \n  *(Character offset: ${s.startOffset}–${s.endOffset})*`;
       }).join('\n\n');
 
       sections.push(`${clauseHeader}\n${clauseEntries}`);

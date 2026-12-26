@@ -527,7 +527,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                       className="text-[11px] font-medium text-ink-steel hover:text-atkin-ink flex items-center gap-1.5 transition-colors font-mono"
                     >
                       <Cpu className="w-3 h-3 text-atkin-ink" />
-                      <span>Verified Analytical Trace ({msg.reasoningSteps.length} stages &bull; {msg.generationDetails?.latencyMs || 18}ms)</span>
+                      <span>Analysis Trace ({msg.reasoningSteps.length} {msg.reasoningSteps.length === 1 ? 'step' : 'steps'}{msg.generationDetails && <> &bull; {msg.generationDetails.latencyMs}ms</>})</span>
                       {expandedTraceMsgId === msg.id ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     </button>
 
@@ -539,7 +539,6 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                             <div className="flex-1">
                               <div className="flex items-center justify-between">
                                 <span className="font-semibold text-ink font-mono">{step.agentName}</span>
-                                <span className="text-[10px] font-mono text-ink-steel">{step.durationMs}ms</span>
                               </div>
                               <p className="text-ink-slate text-[11px] mt-0.5">{step.action}</p>
                               {step.outputSnippet && (

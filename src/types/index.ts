@@ -474,7 +474,6 @@ export interface AgenticTraceStep {
   step: number;
   agentName: string;
   action: string;
-  durationMs: number;
   status: 'completed' | 'in_progress' | 'flagged';
   outputSnippet?: string;
 }

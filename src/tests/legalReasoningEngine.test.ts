@@ -12,7 +12,7 @@ import {
 describe('LegalReasoningEngine — Sovereign IRAC Legal Reasoning', () => {
   const engine = new LegalReasoningEngine();
 
-  it('performs 5-stage IRAC analysis on Bates v Post Office Horizon defect', () => {
+  it('audits contract clauses for the Bates v Post Office Horizon defect', () => {
     const output = engine.reason({
       query: 'Audit Fujitsu Problem Report PIN-188 and Post Office Clause 12 under UCTA 1977 s.3 and s.11 reasonableness',
       matterId: BATES_MATTER.id,
@@ -36,12 +36,8 @@ describe('LegalReasoningEngine — Sovereign IRAC Legal Reasoning', () => {
     expect(output.formattedResponse).toMatch(/UCTA|Unfair Contract Terms Act|1977/i);
 
     // Verify reasoning steps generated for auditability
-    expect(output.reasoningSteps.length).toBeGreaterThanOrEqual(4);
-    expect(output.reasoningSteps[0].step).toBe(1);
-    expect(output.reasoningSteps[0].agentName).toBe('Matter Evidence Retriever');
-    expect(output.reasoningSteps[1].step).toBe(2);
-    expect(output.reasoningSteps[2].step).toBe(3);
-    expect(output.reasoningSteps[2].agentName).toBe('Statutory & Precedent Reasoner');
+    expect(output.reasoningSteps.map(s => s.step)).toEqual([1, 2]);
+    expect(output.reasoningSteps.map(s => s.agentName)).toEqual(['Matter Evidence Retriever', 'Statutory & Precedent Reasoner']);
 
     // Verify confidence score
     expect(output.confidenceScore).toBeGreaterThanOrEqual(0.7);
