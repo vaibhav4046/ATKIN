@@ -70,7 +70,7 @@ describe('ASTRA Protocol — Randomized Alder Peak Evaluation Suite (Zero Hard-c
         });
 
         expect(irac.isAbstention).toBe(false);
-        expect(irac.conclusion).toContain(`${days} calendar days`);
+        expect(irac.conclusion).toContain(`${days} days`);
         expect(irac.citations.length).toBe(1);
         expect(irac.citations[0].spanId).toBe(`span-pay-${days}`);
       });
@@ -239,7 +239,7 @@ describe('ASTRA Protocol — Randomized Alder Peak Evaluation Suite (Zero Hard-c
       });
 
       expect(result.finishReason).toBe('stop');
-      expect(result.irac.conclusion).toContain('45 calendar days');
+      expect(result.irac.conclusion).toContain('45 days');
       expect(result.executionLocation).toBe('desktop_local');
       expect(result.irac.isAbstention).toBe(false);
     });

@@ -248,7 +248,7 @@ export class RetrievalReasoningEngine {
       return {
         issue: 'Determination of supplier legal incorporation date under corporate record.',
         rule: 'Companies Act 2006 s.15 (Certificate of Incorporation establishes date of incorporation).',
-        application: 'The matter documents identify the entity as incorporated in England and Wales, but do not state the date of incorporation.',
+        application: 'No indexed span states a date of incorporation.',
         conclusion: 'The matter documents do not state or record the supplier exact incorporation date. Evidential abstention is applied; no date or year is stated.',
         citations: [],
         isAbstention: true,
@@ -269,18 +269,18 @@ export class RetrievalReasoningEngine {
       });
 
       if (noticeSpan) {
-        const daysMatch = noticeSpan.exactText.match(/(\d+)\s*(?:calendar\s+|working\s+|business\s+)?days/i);
-        const days = daysMatch ? daysMatch[1] : null;
+        const daysMatch = noticeSpan.exactText.match(/(\d+)\s*((?:calendar\s+|working\s+|business\s+)?days)/i);
+        const days = daysMatch ? `${daysMatch[1]} ${daysMatch[2].toLowerCase()}` : null;
 
         const clauseMatch = noticeSpan.exactText.match(/(?:clause|section|article)\s*([0-9A-Za-z.]+)/i);
-        const clauseRef = clauseMatch ? `Clause ${clauseMatch[1]}` : 'Clause 3.2';
+        const clauseRef = clauseMatch ? `Clause ${clauseMatch[1]}` : 'notice terms';
 
         return {
           issue: 'Contractual notice required to terminate commercial agreement without cause.',
           rule: `Operative ${clauseRef} (Notice of Termination).`,
-          application: `Under ${clauseRef} of the Master Agreement, notice period is stipulated as: "${noticeSpan.exactText.trim()}"`,
+          application: `Under ${clauseRef}, notice period is stipulated as: "${noticeSpan.exactText.trim()}"`,
           conclusion: days 
-            ? `The required termination notice period is ${days} calendar days pursuant to ${clauseRef}.`
+            ? `The required termination notice period is ${days} pursuant to ${clauseRef}.`
             : `Termination notice terms governed by ${clauseRef}: "${noticeSpan.exactText.trim()}".`,
           citations: [{ spanId: noticeSpan.id, exactText: noticeSpan.exactText }],
           isAbstention: false,
@@ -298,8 +298,8 @@ export class RetrievalReasoningEngine {
       });
 
       if (paymentSpan) {
-        const daysMatch = paymentSpan.exactText.match(/(\d+)\s*(?:calendar\s+|working\s+|business\s+)?days/i);
-        const days = daysMatch ? daysMatch[1] : null;
+        const daysMatch = paymentSpan.exactText.match(/(\d+)\s*((?:calendar\s+|working\s+|business\s+)?days)/i);
+        const days = daysMatch ? `${daysMatch[1]} ${daysMatch[2].toLowerCase()}` : null;
         const clauseMatch = paymentSpan.exactText.match(/(?:clause|section|article)\s*([0-9A-Za-z.]+)/i);
         const clauseRef = clauseMatch ? `Clause ${clauseMatch[1]}` : 'operative payment terms';
 
@@ -308,7 +308,7 @@ export class RetrievalReasoningEngine {
           rule: `Operative ${clauseRef}.`,
           application: `Payment terms stipulated as: "${paymentSpan.exactText.trim()}"`,
           conclusion: days
-            ? `The required payment period is ${days} calendar days pursuant to ${clauseRef}.`
+            ? `The required payment period is ${days} pursuant to ${clauseRef}.`
             : `Payment terms governed by ${clauseRef}: "${paymentSpan.exactText.trim()}".`,
           citations: [{ spanId: paymentSpan.id, exactText: paymentSpan.exactText }],
           isAbstention: false,

@@ -42,7 +42,6 @@ import { ChatEngine } from '../../engine/chat/chatEngine.ts';
 import { MemoryEngine } from '../../engine/memory/memoryEngine.ts';
 import { LocalModelManager } from '../../engine/model/localModelManager.ts';
 import { NetworkBroker } from '../../engine/network/networkBroker.ts';
-import { IcsHandler } from '../../engine/calendar/icsHandler.ts';
 import { localSpeechEngine } from '../../engine/media/localSpeechEngine.ts';
 import { Badge } from '../common/Badge.tsx';
 import { MarkdownView } from '../common/MarkdownView.tsx';
@@ -215,31 +214,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
     const { type, payload } = msg.suggestedAction;
 
-    if (type === 'add_calendar') {
-      const summary = payload?.summary || 'Statutory Legal Deadline (CPR 1998)';
-      const evt = {
-        id: `evt-${Date.now()}`,
-        matterId,
-        title: summary,
-        description: `Grounded in ATKIN matter record (${matterId}):\n${msg.content.slice(0, 300)}...`,
-        startDate: new Date(Date.now() + 14 * 86400000).toISOString(),
-        priority: 'HIGH' as const,
-        category: 'statutory_deadline' as const
-      };
-      const ics = IcsHandler.generateIcs([evt]);
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `court-deadline-${matterId}.ics`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      setActionFeedback({ msgId: msg.id, text: 'Downloaded RFC 5545 court calendar (.ics)!' });
-      setTimeout(() => setActionFeedback(null), 3000);
-    } else if (type === 'insert_draft') {
+    if (type === 'insert_draft') {
       if (onOpenWorkProduct) {
         const prod = createWorkProduct({
           matterId,

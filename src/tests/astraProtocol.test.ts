@@ -128,7 +128,7 @@ describe('ASTRA Legal Execution Protocol Specification & Engine', () => {
       });
 
       expect(irac.isAbstention).toBe(false);
-      expect(irac.conclusion).toContain('37 calendar days');
+      expect(irac.conclusion).toContain('37 days');
       expect(irac.citations.length).toBe(1);
       expect(irac.citations[0].spanId).toBe('span-term-1');
       expect(irac.confidenceScore).toBeGreaterThan(0.9);
@@ -224,7 +224,7 @@ describe('ASTRA Legal Execution Protocol Specification & Engine', () => {
       expect(result.scope.jurisdiction).toBe('England and Wales');
 
       // 3. R — Retrieval + Reasoning verified
-      expect(result.irac.conclusion).toContain('37 calendar days');
+      expect(result.irac.conclusion).toContain('37 days');
       expect(result.irac.citations[0].spanId).toBe('span-cl-3.2');
 
       // 4. A — Approval verified

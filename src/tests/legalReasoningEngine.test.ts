@@ -27,10 +27,9 @@ describe('LegalReasoningEngine — Sovereign IRAC Legal Reasoning', () => {
     });
 
     expect(output).toBeDefined();
-    expect(output.formattedResponse).toContain('Contractual Clause & Risk Audit');
-    expect(output.formattedResponse).toContain('Clause Extraction & Risk Matrix');
-    expect(output.formattedResponse).toContain('Playbook Deviation & Enforceability');
-    expect(output.formattedResponse).toContain('Negotiation Strategy & Redlines');
+    expect(output.formattedResponse).toContain('Contract Clause Extracts');
+    expect(output.formattedResponse).toContain('Retrieved Clauses');
+    expect(output.formattedResponse).not.toContain('12 months');
 
     // Verify statutory grounding
     expect(output.formattedResponse).toMatch(/UCTA|Unfair Contract Terms Act|1977/i);
@@ -61,7 +60,7 @@ describe('LegalReasoningEngine — Sovereign IRAC Legal Reasoning', () => {
     expect(output.formattedResponse).toContain('Contradiction');
   });
 
-  it('recommends procedural court calendar action when deadline keywords appear in query', () => {
+  it('offers no calendar deadline that the documents do not give', () => {
     const output = engine.reason({
       query: 'What is the CPR deadline to file the letter of claim and response under Practice Direction?',
       matterId: BATES_MATTER.id,
@@ -76,7 +75,8 @@ describe('LegalReasoningEngine — Sovereign IRAC Legal Reasoning', () => {
     });
 
     expect(output.suggestedAction).toBeDefined();
-    expect(output.suggestedAction?.type).toBe('add_calendar');
+    expect(output.suggestedAction?.type).toBe('insert_draft');
+    expect(output.formattedResponse).not.toContain('14 calendar days');
   });
 
   it('recommends insert_draft action when user asks to draft legal submission', () => {

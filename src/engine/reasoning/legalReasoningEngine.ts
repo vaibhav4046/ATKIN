@@ -125,7 +125,7 @@ export class LegalReasoningEngine {
       query = '',
       matterId = '',
       matterTitle = 'Active Matter',
-      matterJurisdiction = 'England and Wales',
+      matterJurisdiction = 'Not set',
       documents = [],
       spans = [],
       claims = [],
@@ -252,15 +252,12 @@ export class LegalReasoningEngine {
       (qLower.includes('jurisdiction') && (qLower.includes('contract') || qLower.includes('law') || qLower.includes('what is')))
     );
 
-    const governingSpan = spans.find(s => 
-      s.id === 'span-msa-delaware' || 
-      (s.exactText && (s.exactText.toLowerCase().includes('laws of the state of delaware') || s.exactText.toLowerCase().includes('governed by and construed')))
-    );
+    const governingSpan = spans.find(s => s.exactText?.toLowerCase().includes('governed by and construed'));
 
     if (isAffirmativeGoverningLaw && governingSpan) {
       const doc = documents.find(d => d.id === governingSpan.documentId);
-      const filename = doc?.filename || 'Meridian_Master_Cloud_Agreement_2026.pdf';
-      const lineRange = `L${governingSpan.lineStart || 54}–L${governingSpan.lineEnd || 56} (Offset ${governingSpan.startOffset}–${governingSpan.endOffset})`;
+      const filename = doc?.filename || 'Document';
+      const lineRange = `L${governingSpan.lineStart || 1}–L${governingSpan.lineEnd || 1} (Offset ${governingSpan.startOffset}–${governingSpan.endOffset})`;
 
       const sourcesUsed = [
         {
@@ -271,24 +268,13 @@ export class LegalReasoningEngine {
         }
       ];
 
-      const responseText = `### Governing Law & Jurisdictional Conflict Assessment
+      const responseText = `### Governing Law Clause
 **Matter Reference**: ${matterTitle}  
 **Declared Matter Jurisdiction**: ${matterJurisdiction}  
-**Document Identified**: \`${filename}\`
+**Document**: \`${filename}\`
 
-#### 1. Express Governing Law Clause (Section 13)
-The agreement contains an express governing law clause:
 > "${governingSpan.exactText}"
-*(Stored SHA-256: \`${governingSpan.checksum}\` | Span: \`${governingSpan.id}\`)*
-
-#### 2. Cross-Border Jurisdictional Conflict Analysis
-- **Jurisdictional Mismatch**: The matter is docketed under **${matterJurisdiction}**, and Provider (*Meridian Cloud Technologies Ltd*) is incorporated in England and Wales. However, Section 13 expressly designates the laws of the **State of Delaware, United States**, without regard to conflict of law principles.
-- **Enforceability under English Law**: Under the Rome I Regulation (retained UK law) and English common law private international rules, English courts generally give effect to an express choice of foreign law in commercial contracts. However, mandatory UK statutory enactments (such as the Unfair Contract Terms Act 1977 for standard terms) and procedural rules of the English forum may still constrain certain provisions.
-- **Evidential Finding**: The contract is governed by Delaware law, presenting a conflict of laws with proceedings commenced in the courts of England and Wales.
-
-#### 3. Recommended Procedural Action
-1. Verify whether Section 13 confers exclusive or non-exclusive jurisdiction to the courts of Delaware.
-2. If proceedings are brought in London, determine whether Delaware law expert evidence will be required to establish the construction of disputed terms.`;
+*(Stored SHA-256: \`${governingSpan.checksum}\` | Span: \`${governingSpan.id}\`)*`;
 
       const reasoningSteps: AgenticTraceStep[] = [
         {
@@ -399,10 +385,7 @@ The agreement contains an express governing law clause:
       const secondarySpan = relevantSpans.find(s => s.id !== primarySpan.id && s.id.includes('pay'));
 
       if (secondarySpan && primarySpan.id.includes('pay')) {
-        // Both Section 4.2 (Net 30) and Exhibit B (Net 60) are found
-        const net30Span = primarySpan.exactText.includes('thirty (30) days') ? primarySpan : secondarySpan;
-        const net60Span = primarySpan.exactText.includes('Net 60') ? primarySpan : secondarySpan;
-        responseText = `Under Section 4.2 of the agreement, "${net30Span.exactText}" although Exhibit B specifies "${net60Span.exactText}"`;
+        responseText = `The payment clauses found state "${primarySpan.exactText}" and "${secondarySpan.exactText}"`;
       } else {
         responseText = `The relevant provision in ${primaryDoc?.filename || 'the agreement'} stipulates: "${primarySpan.exactText}"`;
       }
@@ -426,25 +409,18 @@ The agreement contains an express governing law clause:
       const contra = adverseContradictions[0];
       responseText = `### Evidential Conflict Assessment
 **Matter Reference**: ${matterTitle}  
-**Jurisdiction**: ${matterJurisdiction} | **Evidential Standard**: Balance of Probabilities (Civil)
+**Jurisdiction**: ${matterJurisdiction}
 
 #### 1. Identified Adverse Contradiction
 ${contra.description}
 
-#### 2. Evidential Provenance & Opposing Spans
+#### 2. Retrieved Evidence
 ${relevantSpans.map((s, idx) => {
   const doc = documents.find(d => d.id === s.documentId);
   return `- **Record ${idx + 1}** (\`${doc?.filename}\` § L${s.lineStart || 1}):  
   > "${s.exactText}"  
   *(Stored SHA-256: \`${s.checksum}\`)*`;
-}).join('\n\n')}
-
-#### 3. Statutory & Common Law Implications
-Under ${relevantAuths[0]?.identifier || 'applicable law'}, this contradiction directly undermines the opposing party's factual assertions. In civil proceedings under CPR Part 31, failure to disclose contradictory contemporaneous logs constitutes a fatal disclosure sanction.
-
-#### 4. Recommended Action
-1. Issue a formal CPR Part 18 Request for Further Information regarding the conflicting entries.
-2. Cross-examine the opposing party's witness on the contemporaneous discrepancies during witness statement drafting.`;
+}).join('\n\n')}`;
 
       suggestedAction = {
         label: 'Pin Contradiction to Evidence Matrix',
@@ -453,57 +429,36 @@ Under ${relevantAuths[0]?.identifier || 'applicable law'}, this contradiction di
       };
 
     } else if (isProcedureQuery) {
-      responseText = `### Pre-Action Assessment & Court Pleading Framework
-**Matter Reference**: ${matterTitle}  
-**Procedural Code**: Civil Procedure Rules (CPR 1998) & Relevant Pre-Action Protocols
+      responseText = `### Claim Summary
+**Matter Reference**: ${matterTitle}
 
-#### 1. Factual Summary of Claim
-Based on verified matter records:
-${claims.slice(0, 3).map((c, i) => `${i + 1}. **${c.statement}** (Supported by ${c.provenanceEdges.length} verified span${c.provenanceEdges.length === 1 ? '' : 's'}).`).join('\n')}
+#### 1. Claims Recorded in This Matter
+${claims.slice(0, 3).map((c, i) => `${i + 1}. **${c.statement}** (${c.provenanceEdges.length} linked span${c.provenanceEdges.length === 1 ? '' : 's'}).`).join('\n')}
 
-#### 2. Governing Statutory & Case Law Authorities
+#### 2. Authorities
 ${relevantAuths.map(a => `- **${a.identifier}** (${a.citation}):  
-  ${a.summary}`).join('\n')}
+  ${a.summary}`).join('\n')}`;
 
-#### 3. Formal Pre-Action Protocol Compliance (CPR Annex B)
-A fully compliant Letter Before Claim requires:
-- **Basis of Claim**: Detailing the breach of statutory duty or contract.
-- **Evidential Annex**: Including the verified document extracts with exact line references.
-- **Strict Response Window**: 14 calendar days (debt claims) or 30 days (complex commercial claims) before issuing County Court / High Court claim form.`;
-
-      if (qLower.includes('deadline') || qLower.includes('calendar') || qLower.includes('window') || qLower.includes('when')) {
-        suggestedAction = {
-          label: 'Add CPR Response Deadline to Court Calendar (.ics)',
-          type: 'add_calendar',
-          payload: { matterId }
-        };
-      } else {
-        suggestedAction = {
-          label: 'Insert Section into Court Draft',
-          type: 'insert_draft',
-          payload: { matterId }
-        };
-      }
+      suggestedAction = {
+        label: 'Insert Section into Court Draft',
+        type: 'insert_draft',
+        payload: { matterId }
+      };
 
     } else if (isContractRiskAuditQuery) {
-      responseText = `### Contractual Clause & Risk Audit
-**Matter Reference**: ${matterTitle}  
-**Governing Standard**: Commercial Playbook & Statutory Reasonableness
+      responseText = `### Contract Clause Extracts
+**Matter Reference**: ${matterTitle}
 
-#### 1. Clause Extraction & Risk Matrix
+#### 1. Retrieved Clauses
 ${relevantSpans.map(s => {
   const doc = documents.find(d => d.id === s.documentId);
   return `- **Extracted Clause** (\`${doc?.filename}\` § L${s.lineStart || 1}):  
   > "${s.exactText}"`;
 }).join('\n\n')}
 
-#### 2. Playbook Deviation & Enforceability
-- **Uncapped / One-Sided Liabilities**: Purported absolute indemnity or strict accounting liability is subject to judicial scrutiny under ${relevantAuths.find(a => a.identifier.includes('UCTA'))?.identifier || 'standard commercial law'}.
-- **Order of Precedence**: Inconsistencies between primary agreement terms and schedules must be resolved by express priority rules.
-
-#### 3. Negotiation Strategy & Redlines
-- Replace unilateral indemnification with mutual indemnity capped at 12 months fees paid.
-- Insert an express carveout for damages resulting from software defects, telemetry timeouts, or counterparty fault.`;
+#### 2. Authorities
+${relevantAuths.map(a => `- **${a.identifier}** (${a.citation}):  
+  ${a.summary}`).join('\n')}`;
 
       suggestedAction = {
         label: 'Insert Section into Court Draft',

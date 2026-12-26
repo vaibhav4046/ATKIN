@@ -79,8 +79,8 @@ describe('LexHack 2026 Regression & Evidential Integrity Audit Suite', () => {
     });
   });
 
-  describe('2. Contract Governing Law & Cross-Jurisdiction Analysis', () => {
-    it('correctly identifies Delaware Section 13 in NovaCorp MSA and flags jurisdictional conflict', () => {
+  describe('2. Contract Governing Law', () => {
+    it('quotes the governing law clause next to the declared matter jurisdiction', () => {
       const output = engine.reason({
         query: 'What is the governing law of this contract?',
         matterId: CONTRACT_MATTER.id,
@@ -103,9 +103,10 @@ describe('LexHack 2026 Regression & Evidential Integrity Audit Suite', () => {
         'This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware'
       );
 
-      // Must flag jurisdictional conflict with England and Wales
-      expect(output.formattedResponse).toContain('Governing Law & Jurisdictional Conflict Assessment');
+      // Shows the clause and the declared jurisdiction, and asserts nothing about the parties
+      expect(output.formattedResponse).toContain('Governing Law Clause');
       expect(output.formattedResponse).toContain('England and Wales');
+      expect(output.formattedResponse).not.toContain('is incorporated in England and Wales');
 
       // Must NOT bleed in Bates or Tenancy details
       expect(output.formattedResponse).not.toContain('Horizon');
@@ -209,7 +210,7 @@ describe('LexHack 2026 Regression & Evidential Integrity Audit Suite', () => {
       expect(output).toBeDefined();
 
       // Must NOT discuss governing law or Delaware
-      expect(output.formattedResponse).not.toContain('Governing Law & Jurisdictional Conflict Assessment');
+      expect(output.formattedResponse).not.toContain('Governing Law Clause');
       expect(output.formattedResponse).not.toContain('laws of the State of Delaware');
       expect(output.formattedResponse).not.toContain('Delaware');
 

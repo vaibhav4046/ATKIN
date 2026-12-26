@@ -267,8 +267,7 @@ export class ContractReviewer {
           clauseId: clause.id,
           obligorParty: 'Customer',
           action: 'Remit invoice payments to Provider bank account',
-          deadlineOrPeriod: netDays ? `${netDays[1]} days` : '30 days',
-          amountOrCap: 'Per Order Form Fee Schedule'
+          deadlineOrPeriod: netDays ? `${netDays[1]} days` : undefined
         });
       }
 
@@ -277,8 +276,7 @@ export class ContractReviewer {
           id: `ob-${idx}-3`,
           clauseId: clause.id,
           obligorParty: 'Both Parties (Mutual)',
-          action: 'Protect proprietary confidential information with reasonable degree of care',
-          deadlineOrPeriod: '5 years following termination'
+          action: 'Protect proprietary confidential information with reasonable degree of care'
         });
       }
     });
@@ -410,9 +408,6 @@ export class ContractReviewer {
     if (partyMatch) {
       parties.push(partyMatch[1].trim());
       parties.push(partyMatch[2].trim());
-    } else {
-      parties.push('Meridian Cloud Technologies Ltd (Provider)');
-      parties.push('NovaCorp Solutions Inc (Customer)');
     }
 
     return parties;
